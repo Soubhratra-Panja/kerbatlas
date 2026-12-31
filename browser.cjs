@@ -23,11 +23,76 @@ async function main() {
     await page.goto(base);
     await ready();
     await has('#stats', /2,573/);
+    const budget = page.locator('#budget');
+    async function dragToEnd(right) {
+      await budget.scrollIntoViewIfNeeded();
+      const { x, y, width, height } = await budget.boundingBox();
+      const max = Number(await budget.getAttribute('max'));
+      const value = Number(await budget.inputValue());
+      await page.mouse.move(x + 9.5 + ((width - 19) * value) / max, y + height / 2);
+      await page.mouse.down();
+      await page.mouse.move(right ? x + width + 2 : x - 2, y + height / 2, { steps: 12 });
+      await page.mouse.up();
+      assert.equal(await budget.inputValue(), right ? String(max) : '0');
+    }
+    assert.equal(await budget.getAttribute('max'), '23');
+    await dragToEnd(true);
+    await has('#stats', /3,220 \/ 3,220/);
+    await click('Undo');
+    await ready();
+    assert.equal(await budget.inputValue(), '12');
+    await click('Full range · 80');
+    assert.equal(await budget.getAttribute('max'), '80');
+    await click('Focus on gains');
+    await click('Increase budget');
+    await has('#stats', /2,592/);
+    await click('Decrease budget');
+    await has('#stats', /2,573/);
+    await click('Routes');
+    await page.reload();
+    await page.locator('.tripHero .badge').filter({ hasText: 'After' }).waitFor();
+    await has('.tripPair', /West End → Old Market/);
+    await has('#frameText', /BMSSP .*5 min fastest/);
+    await has('#below', /Both agree on all 35/);
+    await has('#routeLegs', /\+8 min if closed/);
+    await dragToEnd(false);
+    await has('.tripPair', /West End → Cedar Clinic/);
+    await has('#tripTime', /8 min/);
+    await click('Undo');
+    await b('Other · 11 min').waitFor();
+    await click('Other · 11 min');
+    await has('#tripTime', /11 min/);
+    const [savedRoute] = await Promise.all([page.waitForEvent('download'), click('Save route')]);
+    assert.match(fs.readFileSync(await savedRoute.path(), 'utf8'), /Old Market.*11 min total/);
+    await click('Fastest · 5 min');
+    await click('Play search');
+    await has('#frameText', /Tentative/);
+    await click('Pause');
+    await page.locator('#scrub').press('Home');
+    await has('#frameText', /1\/\d+ · Explore/);
+    await click('Result');
+    await click('Dijkstra');
+    await has('#frameText', /Dijkstra .*5 min fastest/);
+    await click('BMSSP');
+    await page.selectOption('#destination', 'clinic');
+    await has('#tripTime', /6 min/);
+    await click('B · Finish');
+    await click('Old Market');
+    await has('#tripTime', /5 min/);
+    await click('Reverse');
+    await has('.tripPair', /Old Market → West End/);
+    await click('Planner');
     await click('Before');
     await has('#stats', /854/);
     await click('After');
     await click('East Gate · 360 residents');
     await has('#inspect', /Exchange · 6 min/);
+    await click('Find routes');
+    await has('.tripPair', /East Gate → Exchange/);
+    await click('Before');
+    await has('.tripHero', /No step-free route/);
+    await has('#routeLegs', /East Gate crossing/);
+    await click('After');
     await click('Impact table');
     assert.equal(await page.locator('#table tbody tr').count(), 12);
     await click('Planner');
@@ -55,6 +120,11 @@ async function main() {
     await page.locator('#checks input:checked').first().uncheck();
     await click('Apply selection');
     await has('#stats', /Manual/);
+    await click('Increase budget');
+    await has('#stats', /Optimized/);
+    await click('Undo');
+    await ready();
+    await has('#stats', /Manual/);
     await page.locator('[data-do=optimize]').click();
     await has('#stats', /2,573/);
     await click('Test any path');
@@ -80,6 +150,8 @@ async function main() {
     await click('Start blank map');
     await click('Start blank');
     await page.getByText('1 combination checked', { exact: true }).waitFor();
+    await click('Routes');
+    await has('#routePanel', /Start with a place/);
     await click('My district');
     await page
       .locator('#file')
@@ -103,12 +175,21 @@ async function main() {
       await click('Before');
       await has('#stats', /854/);
       await click('After');
+      await click('Routes');
+      assert(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        'routes overflow ' + width,
+      );
+      await page.selectOption('#origin', '14');
+      await page.selectOption('#destination', 'any');
+      await has('.tripPair', /West End → Old Market/);
+      await has('#tripTime', /5 min/);
       await click('Impact table');
       await click('Planner');
     }
     assert.deepEqual(errors, []);
     console.log(
-      'PASS solver startup, map, undo, manual selection, closures, editing, persistence, JSON round trip, CSV, PDF and six layouts',
+      'PASS slider drag and undo, route planning, detour download, BMSSP and Dijkstra replay, editing, persistence, JSON, CSV, PDF and six layouts',
     );
   } finally {
     await browser.close();

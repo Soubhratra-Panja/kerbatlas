@@ -499,6 +499,39 @@ footer {
   grid-template-columns: 1.13fr 1fr;
   gap: 12px;
 }
+.budgetRange {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+.budgetRange button {
+  padding: 0;
+}
+input[type='range'] {
+  height: 40px;
+  margin: 0;
+  background-size: 100% 6px;
+  background-repeat: no-repeat;
+  background-position: center;
+  touch-action: pan-y;
+}
+.budgetRange + .quiet {
+  margin: 5px 0;
+  flex-wrap: wrap;
+}
+#budgetHint {
+  font-size: 0.81rem;
+  color: var(--green);
+}
+[data-do='rangeMode'] {
+  padding-left: 0;
+  font-size: 0.8rem;
+}
+#controls .two {
+  margin-top: 12px;
+}
 select,
 input:not([type='checkbox'], [type='radio'], [type='range']) {
   background: white;
@@ -732,6 +765,199 @@ dialog [data-do='close'] {
 .invalid:empty {
   display: none;
 }
+.rail.routing {
+  display: block;
+}
+.tripHero {
+  padding: 19px 22px;
+  background: radial-gradient(ellipse at 115% -40%, #397d76, transparent 65%), #103f38;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.tripHero .big {
+  margin: 3px 0;
+}
+.tripHero .unavailable {
+  font-weight: 650;
+  font-size: 1.25rem;
+  margin: 3px 0;
+  min-height: clamp(3.05rem, 4.27vw, 4.15rem);
+  display: flex;
+  align-items: center;
+}
+.tripFields .line {
+  min-height: 29px;
+}
+.tripFields .noOther {
+  margin-top: 14px;
+  min-height: 37px;
+  display: flex;
+  align-items: center;
+}
+.tripMeta {
+  color: #cbf1cb;
+  font-size: 0.86rem;
+  margin-top: 4px;
+}
+.tripPair {
+  font-weight: 600;
+}
+.tripFields,
+#routeLegs {
+  padding: 16px 22px;
+  overflow-wrap: anywhere;
+}
+.tripFields {
+  border-bottom: 1px solid var(--line);
+}
+.tripFields select + label {
+  margin-top: 10px;
+}
+.routing #controls {
+  padding: 15px 22px;
+}
+.routing #budgetHint {
+  line-height: 1.45;
+}
+.routing #controls:after {
+  content: 'Repairs prioritize residents reached across the district.';
+  color: var(--dim);
+  font-size: 0.8rem;
+  display: block;
+}
+.routeSwitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 14px;
+}
+.routeSwitch button {
+  border-color: #d5dfec;
+  padding: 8px 4px;
+  font-size: 0.85rem;
+}
+.routeSwitch [aria-pressed='true'] {
+  background: #eaf0ff;
+  color: #2349bf;
+  border-color: #6989f3;
+  font-weight: 680;
+}
+.legList,
+.travelList {
+  max-height: 260px;
+  overflow: auto;
+}
+.tripLeg,
+.travel {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.tripLeg {
+  grid-template-columns: 23px minmax(0, 1fr) auto;
+  padding: 8px 2px;
+}
+.tripLeg i {
+  background: #eaf0ff;
+  color: #2349bf;
+  border-radius: 50%;
+  font-style: normal;
+  text-align: center;
+  font-weight: 670;
+}
+.tripLeg small,
+.travel small {
+  display: block;
+  font-weight: 400;
+  margin-top: 2px;
+}
+#routeLegs p {
+  margin: 6px 0;
+}
+#routeLegs > small {
+  display: block;
+  margin-top: 10px;
+}
+.travel {
+  grid-template-columns: minmax(0, 1fr) 22% 22%;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 8px;
+}
+.travel span:not(:first-child) {
+  text-align: right;
+}
+.travel.head {
+  font-size: 0.85rem;
+  color: var(--dim);
+  gap: 8px;
+}
+.travel .current {
+  color: var(--green);
+  font-weight: 700;
+}
+.travel.selected {
+  background: #eff3ff;
+  color: #2349bf;
+}
+#below h2 {
+  overflow-wrap: anywhere;
+}
+.match {
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.91rem;
+}
+.match svg {
+  flex: none;
+}
+.algoLine {
+  margin-top: 14px;
+  font-size: 0.87rem;
+}
+.algoLine > div + div {
+  margin-top: 5px;
+  background: #eef2f1;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.algoLine i {
+  display: block;
+  height: 7px;
+  background: #345bca;
+}
+.algoLine + .algoLine i {
+  background: #088164;
+}
+.sample.path.tripLine {
+  background: #284cdc;
+}
+.sample.path.treeLine {
+  background: #8064cb;
+}
+#replay {
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+.playbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+.playbar button:first-child {
+  min-width: 110px;
+}
+#frameText {
+  color: var(--dim);
+  font-size: 0.86rem;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 1080px) {
   .wrap {
     width: 96%;
@@ -776,6 +1002,9 @@ dialog [data-do='close'] {
   }
 }
 @media (max-width: 840px) {
+  .titlebar {
+    flex-wrap: wrap;
+  }
   .grid {
     display: flex;
     flex-direction: column;
@@ -942,6 +1171,29 @@ dialog [data-do='close'] {
   select,
   input {
     font-size: 1rem;
+  }
+}
+@media (max-width: 510px) {
+  .tabset {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .playbar {
+    gap: 10px;
+  }
+  .playbar button {
+    padding: 6px;
+    font-size: 0.8rem;
+  }
+  .playbar button:first-child {
+    min-width: 88px;
+  }
+  #replay {
+    padding: 10px 13px;
+  }
+  .travel {
+    font-size: 0.85rem;
+    padding: 7px 2px;
   }
 }
 @media (max-width: 380px) {

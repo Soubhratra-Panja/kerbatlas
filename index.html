@@ -7,13 +7,15 @@
     <title>KerbAtlas · Step-free access planner</title>
     <meta
       name="description"
-      content="Sketch a district and compare combinations of curb ramps, crossings and path repairs that connect residents to everyday services."
+      content="Find the nearest step-free service, compare routes and plan footpath repairs within a district budget."
     />
     <link rel="icon" href="mark.svg" />
     <link rel="stylesheet" href="style.css" />
     <script defer src="district.js"></script>
     <script defer src="engine.js"></script>
     <script defer src="map.js"></script>
+    <script defer src="routes.js"></script>
+    <script defer src="route-ui.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -33,6 +35,7 @@
         <h1>Step-free access</h1>
         <div class="tabset">
           <button data-do="plan" data-ic="map">Planner</button
+          ><button data-do="routes" data-ic="path">Routes</button
           ><button data-do="table" data-ic="table">Impact table</button
           ><button data-do="edit" data-ic="pencil">Edit map</button>
         </div>
@@ -66,16 +69,34 @@
               </svg>
             </div>
             <div id="legend"></div>
+            <div id="replay" hidden></div>
           </div>
           <div id="table" hidden></div>
           <div id="inspect"></div>
         </div>
         <div class="sheet rail">
+          <div id="routePanel" hidden></div>
           <div id="stats" aria-live="polite"></div>
           <div id="controls">
             <div class="line"><label for="budget">Repair budget</label><strong id="money"></strong></div>
-            <input type="range" min="0" step="1" id="budget" />
+            <div class="budgetRange">
+              <button
+                data-do="lessBudget"
+                aria-label="Decrease budget"
+                data-ic="minus"
+                class="outline"
+              ></button>
+              <input type="range" min="0" step="1" id="budget" aria-describedby="budgetHint" />
+              <button
+                data-do="moreBudget"
+                aria-label="Increase budget"
+                data-ic="plus"
+                class="outline"
+              ></button>
+            </div>
             <div class="line quiet"><span id="unit"></span><span id="spent"></span></div>
+            <div id="budgetHint"></div>
+            <button data-do="rangeMode" class="link" hidden></button>
             <div class="two">
               <label
                 >Destination<select id="target">
@@ -90,6 +111,7 @@
             </div>
           </div>
           <div id="editor" hidden></div>
+          <div id="routeLegs" hidden></div>
           <div id="projects"></div>
         </div>
       </div>

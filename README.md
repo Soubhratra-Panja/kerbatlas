@@ -1,6 +1,6 @@
 # KerbAtlas
 
-[Open the interactive planner](https://soubhratra-panja.github.io/kerbatlas/) · [See automated checks](https://github.com/Soubhratra-Panja/kerbatlas/actions/workflows/check.yml)
+[Find a route](https://soubhratra-panja.github.io/kerbatlas/#routes) · [Open the planner](https://soubhratra-panja.github.io/kerbatlas/) · [See automated checks](https://github.com/Soubhratra-Panja/kerbatlas/actions/workflows/check.yml)
 
 Which tiny gap in a walking network keeps a whole neighborhood from reaching a clinic? A ramp at one end of a path might help nobody until a crossing at the other end is fixed too. KerbAtlas finds combinations that work together within a budget.
 
@@ -13,6 +13,22 @@ Which tiny gap in a walking network keeps a whole neighborhood from reaching a c
 3. Explore the budget curve. Each point is the first budget that reaches a new high. Look at which places are still outside the limit and which path closures would undo the most progress.
 4. Use **Edit map** to enter your own locations and footpaths. Travel times come from your observations. Map distances are schematic. A zero-cost path is already open. A positive cost represents a repair that would make it step-free.
 5. Save a district file before clearing browser data. Export the impact table or print the plan to discuss with residents.
+
+## Find the nearest service
+
+Open **Routes**. Pick a starting point and a service category or exact destination. Tap **B · Finish** to set an endpoint on the map. The blue path minimizes modeled travel minutes. The nearest-service search skips the starting location itself. A named trip to the same place takes zero minutes.
+
+In the original Alderbank sample, start at **West End** with a 12-unit budget. Before repairs the nearest service is Cedar Clinic, eight minutes away. After repairs Old Market takes five minutes. Another way to Old Market takes eleven minutes. Select a leg to inspect it, compare the effect of a closure or save the itinerary as text.
+
+The budget slider initially focuses on the range where access can improve. **Full range** includes the cost of every candidate repair. The next-gain hint explains when an extra unit leaves the best plan unchanged. Changing the budget switches to the optimized plan. One **Undo** restores a previous manual plan or reverses one drag.
+
+### How route search works
+
+- Each usable path contributes two directed edges. A closed path stays unavailable. The time limit flags long journeys while keeping them visible. The repair planner continues to maximize district-wide access.
+- The default search adapts the recursive bounded multi-source shortest-path method (BMSSP) from [Duan, Mao, Mao, Shu and Yin, STOC 2025](https://arxiv.org/abs/2504.17033). It explores short waves, selects pivots, processes bounded batches recursively and merges the results of local searches. For at most 48 places it uses sorted arrays and maps for small queues. This implementation makes no claim to the paper’s asymptotic bound or a speed advantage.
+- An independent Dijkstra search checks every distance, hop count and predecessor edge. A failed comparison shows a warning and uses Dijkstra. Ties favor fewer legs, then stable location indices. **Play search** and the step slider show provisional times for the main search. Edge counts include repeated examinations and exclude extra detour calculations.
+- To find an alternative, exclude each leg of the fastest route in turn and keep the shortest remaining journey to the same place. Each distinct simple route must omit at least one of those legs. Delay estimates hold repairs fixed. Closing a path in the planner can also change which repairs are funded.
+- When a trip is disconnected, an additional search minimizes extra repair cost, then travel time. It values each cost unit above the longest possible simple journey. The proposal never opens a closed path or spends the budget automatically.
 
 ## Worked example
 
@@ -37,7 +53,7 @@ node server.cjs
 node --test test.cjs
 ```
 
-Open [the local workspace](http://127.0.0.1:4387/). The solver tests include an independent all-pairs shortest-path oracle that checks every budget across 60 seeded networks.
+Open [the local workspace](http://127.0.0.1:4387/). The optimizer tests check every budget across 60 seeded networks. The route tests compare both searches against Floyd–Warshall from 5,880 starting points on 240 more graphs. Browser checks cover mouse dragging, keyboard changes, undo, search playback, downloads and six viewport widths.
 
 ## Responsible use
 

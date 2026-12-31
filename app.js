@@ -49,7 +49,7 @@ const types = {
 const dlg = $('dialog'),
   key = 'kerbatlas-v1';
 let model = district(),
-  page = 'plan',
+  page = location.hash === '#routes' ? 'routes' : 'plan',
   before = false,
   focus = null,
   edit = 'select',
@@ -107,6 +107,7 @@ function commit(fn, solve = true, keep = false) {
   else render();
 }
 function recalculate() {
+  scale = null;
   worker?.terminate();
   optimal = null;
   reason = '';
@@ -125,7 +126,9 @@ function recalculate() {
     worker.onmessage = (e) => {
       if (worker !== run) return;
       if (e.data.progress) {
-        $('#task').textContent = 'Comparing plans · ' + Math.round(e.data.progress * 100) + '%';
+        const progress = $('#task');
+        if (progress)
+          progress.textContent = 'Comparing plans · ' + Math.round(e.data.progress * 100) + '%';
         return;
       }
       worker.terminate();
@@ -161,6 +164,11 @@ function compute() {
   return { base, best, picks, cost, after, view };
 }
 function render() {
+  Trips.stop();
+  const routing = page === 'routes';
+  if (routing !== (location.hash === '#routes')) {
+    history.replaceState(null, '', location.pathname + location.search + (routing ? '#routes' : ''));
+  }
   state = compute();
   $('[data-do=export]').disabled = !optimal && model.picks === null;
   const m = model,
@@ -180,6 +188,10 @@ function render() {
   $('#table').hidden = page !== 'table';
   $('#editor').hidden = page !== 'edit';
   $('#controls').hidden = page === 'edit';
+  $('#stats').hidden = $('#projects').hidden = $('#controls .two').hidden = routing;
+  $('#routePanel').hidden = $('#routeLegs').hidden = $('#replay').hidden = !routing;
+  $('.rail').classList.toggle('routing', routing);
+  $('h1').textContent = routing ? 'Find a route' : 'Step-free access';
   const warnings = [];
   if (m.closed >= 0)
     warnings.push(
@@ -196,17 +208,38 @@ function render() {
  <div class="big">${fmt(view.reached)}<small> / ${fmt(view.total)}</small><span>${pct(view.reached)}%</span></div>
  <div class="track"><div style="width:${pct(view.reached)}%"></div><i style="width:${pct(base.reached)}%"></i></div>
  <div class="gain">${before ? 'Current access · ' + m.limit + ' min limit' : custom || best ? '<b>+' + fmt(change) + '</b> people with a step-free route' : 'Calculating the repair plan…'}</div>`;
-  $('#budget').max = Math.max(
-    1,
-    m.budget,
-    m.roads.reduce((s, r) => s + r.cost, 0),
-  );
+  const allCost = m.roads.reduce((s, r) => s + r.cost, 0);
+  const full = optimal?.frontier.at(-1).cost;
+  // Keep the scale fixed through a drag, even when starting above the last gain.
+  if (optimal && scale === null) scale = Math.max(m.budget, full || allCost);
+  const ceiling = Math.max(fullRange ? allCost : (scale ?? allCost), m.budget);
+  const rangeMode = $('[data-do=rangeMode]');
+  rangeMode.hidden = !full || full >= allCost;
+  rangeMode.textContent = fullRange
+    ? m.budget > full
+      ? 'Return to ' + full + ' units'
+      : 'Focus on gains'
+    : 'Full range · ' + allCost;
+  $('#budget').max = Math.max(1, ceiling);
+  $('#budget').disabled = !ceiling;
+  $('[data-do=lessBudget]').disabled = !m.budget;
+  $('[data-do=moreBudget]').disabled = m.budget >= ceiling;
   $('#budget').value = m.budget;
   $('#budget').style.setProperty('--percent', (100 * m.budget) / Number($('#budget').max) + '%');
   $('#budget').setAttribute('aria-valuetext', String(m.budget) + ' units of ' + m.unit);
   $('#unit').textContent = m.budget + ' units · ' + m.unit + ' each';
   $('#money').innerHTML = money(m.budget);
   $('#spent').textContent = cost + ' used';
+  const next = optimal?.frontier.find((p) => p.cost > m.budget);
+  $('#budgetHint').textContent =
+    (!allCost
+      ? 'No repairs to fund.'
+      : !optimal
+        ? 'Budget in planning units.'
+        : next
+          ? `Next gain at ${next.cost} units · +${fmt(next.score - best.score)} people`
+          : `Best reach starts at ${full} units.`) +
+    (custom ? ' Changing the budget returns to the best plan. Undo restores your selection.' : '');
   $('#limit').value = m.limit;
   $('#target').value = m.target;
   $('#editor').innerHTML =
@@ -215,12 +248,17 @@ function render() {
  <div class="row">${btn('add', 'Add place', 'plus', edit === 'add' ? 'primary' : 'outline')}${btn('connect', 'Connect', 'path', edit === 'connect' ? 'primary' : 'outline')}</div>
  ${btn('directory', 'Places & paths', 'table', 'wide outline')}
  ${edit !== 'select' ? btn('cancelEdit', 'Cancel action', 'close', 'wide') : ''}`;
+  if (routing) {
+    Trips.build();
+    draw();
+    return;
+  }
   const loss = Atlas.stress(m, picks);
   $('#projects').innerHTML =
     `<div class="line"><h2>Repair list <small>${picks.length}</small></h2>${btn('all', 'All repairs', '', 'link')}</div>
  <div class="picks">${picks.map((i, j) => `<button type="button" class="pick" data-r="${i}"><i>${j + 1}</i><span>${esc(m.roads[i].label)}</span><small>${m.roads[i].cost} u</small></button>`).join('') || '<p>' + (!optimal && !reason ? 'Finding combinations…' : !m.nodes.length ? 'Add a residential area and a service.' : !Atlas.graph(m).dest.length ? 'Add a matching service or select a different destination.' : custom ? 'Select paths to create your plan.' : 'No additional homes can be connected within these limits.') + '</p>'}</div>
  ${custom ? btn('optimize', best ? 'Use best plan · ' + fmt(best.score) + ' people' : 'Optimize', 'spark', 'wide primary') : btn('manual', 'Choose repairs manually', 'pencil', 'wide outline')}
- <div id="task">${optimal ? optimal.count === 1 ? '1 combination checked' : fmt(optimal.count) + ' combinations checked' : reason ? 'Solver paused' : 'Comparing plans…'}</div>`;
+ <div id="task">${optimal ? (optimal.count === 1 ? '1 combination checked' : fmt(optimal.count) + ' combinations checked') : reason ? 'Solver paused' : 'Comparing plans…'}</div>`;
   draw();
   $('#below').innerHTML =
     `<section class="sheet"><div class="line"><h2>${ic('chart')} Budget impact</h2><small>Best possible reach</small></div>${curve()}</section>
@@ -261,13 +299,14 @@ function draw() {
     background = m.terrain;
     $('#terrain').innerHTML = KaMap.land(background);
   }
+  $('#map').style.width = zoom * 100 + '%';
+  $('#map').classList.toggle('adding', ['add', 'move'].includes(edit));
+  if (page === 'routes') return Trips.draw();
   $('#roads').innerHTML = KaMap.draw(m, view, before ? [] : picks, {
     focus,
     edit: page === 'edit',
     first,
   });
-  $('#map').style.width = zoom * 100 + '%';
-  $('#map').classList.toggle('adding', ['add', 'move'].includes(edit));
   $('#legend').innerHTML =
     '<span><i class="sample path"></i>Route</span><span><i class="sample service"></i>Service</span><span><i class="sample fixed">✓</i>Funded</span><span><i class="sample gap">∕∕</i>Barrier</span><span><i class="sample out"></i>Outside limit</span>';
   if (page === 'table') $('#table').innerHTML = table();
@@ -284,6 +323,7 @@ function draw() {
     const row = view.rows.find((p) => p.id === focus.i);
     s = `<strong>${esc(n.label)}</strong> · ${types[n.kind]}${row ? ' · ' + fmt(row.n) + ' residents<br>' + (isFinite(row.time) ? row.nodes.map((i) => esc(m.nodes[i].label)).join(' › ') + ' · ' + time(row.time) + (row.within ? '' : ' (over limit)') : 'No step-free connection') : ''}`;
     if (page === 'edit') actions = btn('changeNode', 'Edit', 'pencil') + btn('move', 'Move', 'pin');
+    else actions = btn('routeHere', 'Find routes', 'path', 'outline');
   } else if (r) {
     s = `<strong>${esc(r.label)}</strong> · ${r.min} min · ${r.cost ? money(r.cost) : 'Open path'}<br>${esc(m.nodes[r.a].label)} to ${esc(m.nodes[r.b].label)}`;
     actions =
@@ -407,6 +447,7 @@ function closeRoad(i) {
   });
 }
 function selectNode(i) {
+  if (page === 'routes') return Trips.choose(i);
   if (page === 'edit' && edit === 'connect') {
     if (first === null) {
       first = i;
@@ -491,7 +532,12 @@ function printBrief() {
 function go(a) {
   const m = model,
     i = focus?.i;
-  if (['plan', 'edit', 'table'].includes(a)) {
+  if (a === 'routeHere') {
+    Trips.from(i);
+    a = 'routes';
+  }
+  if (['plan', 'edit', 'table', 'routes'].includes(a)) {
+    if (a === 'routes' && focus?.type === 'node') Trips.from(focus.i);
     page = a;
     focus = null;
     edit = 'select';
@@ -500,7 +546,25 @@ function go(a) {
     render();
     return;
   }
+  if (page === 'routes' && a.startsWith('trip')) return Trips.action(a);
   switch (a) {
+    case 'rangeMode':
+      fullRange = !fullRange;
+      if (!fullRange && optimal) {
+        scale = optimal.frontier.at(-1).cost;
+        if (m.budget > scale) {
+          setBudget(scale);
+          sliding = false;
+          break;
+        }
+      }
+      render();
+      break;
+    case 'lessBudget':
+    case 'moreBudget':
+      setBudget(m.budget + (a === 'moreBudget' ? 1 : -1));
+      sliding = false;
+      break;
     case 'before':
     case 'after':
       before = a === 'before';
@@ -530,6 +594,7 @@ function go(a) {
         `<p>Every residential marker represents a group of people. One step-free path to a selected service within the time limit counts that group once.</p>
  <h3>Find the best combination</h3><p>Move the budget slider and compare Before with After. The planner maximizes total residents reached, then favors the cheaper plan. Small communities can still be left out. Inspect the impact table.</p>
  <h3>Read the map</h3><p>Select a home to trace its shortest route in gold. Navy markers are services. Orange slashes are barriers, checks are funded repairs and a red cross is a closure. Zoom in for small features.</p>
+ <h3>Compare routes</h3><p>Open Routes and choose a start. Find the fastest reachable service or select an exact destination. Blue shows your chosen journey. Replay the search to see how tentative travel times change. Change the budget to update the district plan.</p>
  <h3>Use your own observations</h3><p>Open the district menu and start a blank map. Add residential areas, destinations and junctions. Connect endpoints using measured times in both directions. Only mapped links count. Background streets and distances are illustrative.</p>
  <p>Data stays in this browser. Export a backup before clearing it. This model cannot certify routes or replace a local accessibility survey.</p>`,
       );
@@ -699,6 +764,7 @@ document.addEventListener('click', (e) => {
     if (!b) return;
     const d = b.dataset;
     if (d.do) go(d.do);
+    else if (d.dest !== undefined) Trips.finish(+d.dest);
     else if (d.r !== undefined) {
       selectRoad(+d.r);
       $('#inspect').scrollIntoView({ block: 'nearest' });
@@ -762,21 +828,41 @@ $$('[data-ic]').forEach((b) => b.insertAdjacentHTML('afterbegin', ic(b.dataset.i
 $('#limit').innerHTML = Array.from({ length: 30 }, (_, i) => option(i + 1, i + 1 + ' min')).join('');
 $('#target').onchange = (e) => commit((m) => (m.target = e.target.value));
 $('#limit').onchange = (e) => commit((m) => (m.limit = +e.target.value));
-let sliding = false;
-$('#budget').onpointerdown = () => (sliding = false);
-$('#budget').oninput = (e) => {
+let sliding = false,
+  scale = null,
+  fullRange = false;
+// Returning false from an onpointerdown property cancels native range dragging.
+const endSlide = () => {
+  sliding = false;
+};
+$('#budget').addEventListener('pointerdown', endSlide);
+function setBudget(value) {
+  value = Math.max(0, Math.min(+$('#budget').max, value));
+  if (value === model.budget) return;
   if (!sliding) push();
   sliding = true;
-  model.budget = +e.target.value;
+  model.budget = value;
+  model.picks = null;
   before = false;
   render();
+}
+$('#budget').oninput = (e) => setBudget(+e.target.value);
+$('#budget').onchange = (e) => {
+  setBudget(+e.target.value);
+  sliding = false;
 };
-$('#budget').onchange = () => (sliding = false);
+$('#budget').addEventListener('pointercancel', endSlide);
+$('#budget').addEventListener('blur', endSlide);
 document.addEventListener('change', (e) => {
+  if (page === 'routes') Trips.change(e.target);
   if (e.target.id === 'compare')
     commit((m) => {
       m.budget = +e.target.value;
       m.picks = null;
     }, false);
+});
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#routes') go('routes');
+  else if (page === 'routes') go('plan');
 });
 recalculate();

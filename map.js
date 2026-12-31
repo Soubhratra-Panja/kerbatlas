@@ -123,18 +123,49 @@ const KaMap = (() => {
         symbols += `<g data-road="${i}" transform="translate(${x} ${y})"><title>${title}</title><circle r="17" fill="transparent"/><circle cy="2" r="13" fill="#213c3622"/><circle r="${off || chosen ? 14 : 11}" fill="${fill}" stroke="${off || chosen ? '#fff' : '#e18c59'}" stroke-width="2.5"/>${off || chosen ? glyph(off ? 'x' : 'check', 0, 0, 19, ink) : '<path d="M-3 4l2-8m3 8 2-8" fill="none" stroke="#c95b26" stroke-width="3" stroke-linecap="round"/>'}</g>`;
       }
     });
+    const trip = opts.trip;
+    if (trip) {
+      const trace = trip.frame;
+      const links = trace ? trace.road.filter(Number.isInteger) : trip.path?.roads || [];
+      const d = links.map((i) => segments[i]).join(' ');
+      if (d)
+        body += `<g pointer-events="none">${line(d, 'white', 17)}${line(d, trace ? '#8064cb' : '#284cdc', 12)}${line(d, '#eef5ff', 2.5, '2 10')}</g>`;
+    }
     let labels = '';
     m.nodes.forEach((p, i) => {
       const home = p.kind === 'home',
         junction = p.kind === 'junction';
-      const inRange = home && view.rows.find((r) => r.id === i)?.within;
+      const inRange = home && (trip || view.rows.find((r) => r.id === i)?.within);
       const current = (focus?.type === 'node' && i === focus.i) || opts.first === i;
       const tint = inRange ? '#0a6958' : '#a0442b';
       const title = esc(p.label + (home ? ' · ' + p.n + ' residents' : ''));
-      const dim = !home && !junction && m.target !== 'any' && m.target !== p.kind;
+      const dim = !trip && !home && !junction && m.target !== 'any' && m.target !== p.kind;
       const r = junction ? 6 : home ? 17 : 22;
       symbols += `<g transform="translate(${p.x} ${p.y})" data-node="${i}" role="button" tabindex="0" aria-label="${title}"><title>${title}</title>
  <circle r="${r + 8}" fill="${current ? '#f8c754' : 'transparent'}"/>`;
+      if (trip) {
+        const active = trip.frame?.active.includes(i);
+        const a = i === trip.start,
+          b = i === trip.dest;
+        const color = active ? '#d57b12' : a ? '#046750' : '#284cdc';
+        if (active || a || b) {
+          const radius = r + (junction ? 9 : 7);
+          symbols += `<circle r="${radius}" stroke="white" stroke-width="8" fill="white"/><circle r="${radius}" stroke="${color}" stroke-width="4" fill="none"/>`;
+        }
+        const badge = trip.frame
+          ? isFinite(trip.frame.dist[i])
+            ? trip.frame.dist[i]
+            : null
+          : a
+            ? 'A'
+            : b
+              ? 'B'
+              : null;
+        if (badge !== null) {
+          const width = Math.max(24, String(badge).length * 10 + 8);
+          labels += `<g transform="translate(${p.x + r} ${p.y - r})"><rect x="${-width / 2}" y="-12" width="${width}" height="24" rx="10" stroke="white" stroke-width="2" fill="${trip.frame && !active ? '#5536a4' : color}"/><text text-anchor="middle" y="5.5" font-family="Arial,sans-serif" font-weight="700" font-size="16" fill="white">${badge}</text></g>`;
+        }
+      }
       if (junction)
         symbols += `<circle r="${opts.edit ? 9 : 6}" fill="white" stroke="#879a90" stroke-width="3"/>`;
       else {

@@ -5,6 +5,8 @@ const allowed = new Set([
   'index.html',
   'app.js',
   'engine.js',
+  'routes.js',
+  'route-ui.js',
   'worker.js',
   'map.js',
   'district.js',
