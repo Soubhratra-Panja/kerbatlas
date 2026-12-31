@@ -1,0 +1,23 @@
+name: Check KerbAtlas
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  planner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Check optimizer against independent oracle
+        run: node --test test.cjs
+      - name: Prepare Chromium
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          npx playwright install chromium --only-shell
+      - name: Test planning, district editing, exports and six viewport sizes
+        run: node browser.cjs

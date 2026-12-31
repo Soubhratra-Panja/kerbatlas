@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#104b42" />
+    <title>KerbAtlas · Step-free access planner</title>
+    <meta
+      name="description"
+      content="Sketch a district and compare combinations of curb ramps, crossings and path repairs that connect residents to everyday services."
+    />
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="district.js"></script>
+    <script defer src="engine.js"></script>
+    <script defer src="map.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand"><img src="mark.svg" width="37" height="37" alt="" />KerbAtlas</div>
+        <button data-do="files" id="place"></button>
+        <div class="space"></div>
+        <button data-do="undo" id="undo" title="Undo" aria-label="Undo" data-ic="undo"></button>
+        <button data-do="redo" id="redo" title="Redo" aria-label="Redo" data-ic="redo"></button>
+        <button data-do="help" data-ic="help" aria-label="Guide"><span>Guide</span></button>
+        <button data-do="export" class="primary" data-ic="download">Export</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="titlebar">
+        <h1>Step-free access</h1>
+        <div class="tabset">
+          <button data-do="plan" data-ic="map">Planner</button
+          ><button data-do="table" data-ic="table">Impact table</button
+          ><button data-do="edit" data-ic="pencil">Edit map</button>
+        </div>
+      </div>
+      <div id="warn" hidden role="alert"></div>
+      <div class="grid">
+        <div class="sheet mainSheet">
+          <div class="maptop">
+            <div class="switch">
+              <button data-do="before">Before</button><button data-do="after">After</button>
+            </div>
+            <div id="mapstatus"></div>
+            <div class="space"></div>
+            <div id="tools">
+              <button data-do="minus" aria-label="Zoom out" data-ic="minus"></button
+              ><button data-do="plus" aria-label="Zoom in" data-ic="plus"></button
+              ><button data-do="fit" aria-label="Fit map" data-ic="fit"></button>
+            </div>
+          </div>
+          <div id="mapPane">
+            <div id="scroller">
+              <svg
+                id="map"
+                viewBox="0 0 960 660"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-label="District access diagram"
+                role="group"
+              >
+                <g id="terrain"></g>
+                <g id="roads"></g>
+              </svg>
+            </div>
+            <div id="legend"></div>
+          </div>
+          <div id="table" hidden></div>
+          <div id="inspect"></div>
+        </div>
+        <div class="sheet rail">
+          <div id="stats" aria-live="polite"></div>
+          <div id="controls">
+            <div class="line"><label for="budget">Repair budget</label><strong id="money"></strong></div>
+            <input type="range" min="0" step="1" id="budget" />
+            <div class="line quiet"><span id="unit"></span><span id="spent"></span></div>
+            <div class="two">
+              <label
+                >Destination<select id="target">
+                  <option value="any">Any service</option>
+                  <option value="clinic">Clinic</option>
+                  <option value="school">School</option>
+                  <option value="bus">Bus stop</option>
+                  <option value="market">Market</option>
+                </select></label
+              >
+              <label>Time limit<select id="limit"></select></label>
+            </div>
+          </div>
+          <div id="editor" hidden></div>
+          <div id="projects"></div>
+        </div>
+      </div>
+      <div id="below"></div>
+      <footer>
+        <span id="saved"></span><span>Schematic planning model · Verify conditions locally</span
+        ><a href="https://github.com/Soubhratra-Panja/kerbatlas">Source code</a>
+      </footer>
+    </main>
+    <dialog></dialog>
+    <input type="file" accept=".json,application/json" id="file" hidden />
+    <div role="status" id="toast" hidden></div>
+    <div id="paper"></div>
+  </body>
+</html>
